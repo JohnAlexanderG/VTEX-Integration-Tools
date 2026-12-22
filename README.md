@@ -145,6 +145,12 @@ python3 79_vtex_seller_portal_catalog_loader/seller_portal_catalog_loader.py pro
 python3 79_vtex_seller_portal_catalog_loader/seller_portal_catalog_loader.py productos.xlsx [--update-existing] [--create-missing-brands]
 ```
 
+#### Revisión de clientes diarios para Master Data (80)
+Revisa los archivos `ClienDDMMYY.csv` antes de cargarlos y separa las filas válidas de las que hay que corregir. No llama a VTEX.
+```bash
+python3 80_vtex_clientes_diarios_validator/clientes_diarios_validator.py carpeta/ salida
+```
+
 ### 6. Gestión de Medios y Archivos
 ```bash
 # 16. Fusionar datos de productos con imágenes

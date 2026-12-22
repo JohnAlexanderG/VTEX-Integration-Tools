@@ -120,6 +120,10 @@ EDUARDO,...,weca75@hotmail.com,"{""email"": ""weca75@hotmail.com"", ""firstName"
 
 A diferencia de `patch_payload`, `create_payload` **siempre incluye todas las claves** (no hay archivo1 con qué comparar); si una celda de archivo2 está vacía, la clave queda con `""`. `phone` siempre queda vacío — solo se usa `homePhone` porque archivo2 solo trae un número de celular. `Ciudad` y `Sucursal` se siguen omitiendo.
 
+### Archivo2 con columnas de VTEX
+
+Si archivo2 ya viene con nombres de VTEX (`firstName`, `document`, `email`...), como la salida `_validos.csv` de `80_vtex_clientes_diarios_validator`, se usa directamente sin opciones extra. En ese caso `phone`, `isCorporate`, `isNewsletterOptIn` y `localeDefault` toman el valor de la fila; el valor fijo solo se usa si la celda está vacía.
+
 ## Lógica de Funcionamiento
 
 1. Lee archivo1 completo con `csv.DictReader` y arma un diccionario `correo_normalizado -> fila completa` (valida que existan las columnas `id` y `--email-col1`).
