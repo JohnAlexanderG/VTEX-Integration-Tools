@@ -27,7 +27,7 @@ The codebase implements a microservice-style architecture with numbered director
 10. **Inventory** (23, 29_filter_inventory, 44, 47, 67, 68, 74): Uploads (incl. batch/NDJSON), stock diffs, reset, audit, zero-stock filter
 11. **Specifications** (30-34, 36-38, 40, 61-66, pum_*): Spec groups, fields, values, product/SKU assignments, deletions, validation
 12. **Lookups & Exports** (39, 41-43, 59): SKU getters, SKU ranges, DynamoDB → JSON, SKU/service exporter
-13. **Master Data** (69-73, 78): Export/backup, personal-data CSV, email diffs, PATCH updates, document create/delete
+13. **Master Data** (69-73, 78, 80): Daily customer file validation, export/backup, personal-data CSV, email diffs, PATCH updates, document create/delete
 14. **Catalog Deletion** (75): Product and SKU deletion
 15. **Seller Portal** (79): Bulk own-product load (products + SKUs + images + price + stock) for VTEX Seller Portal accounts via the Catalog API - Seller Portal (beta)
 
@@ -131,6 +131,9 @@ python3 77_price_filter_by_sku_list/filter_prices_by_sku.py skus_sin_precio.csv 
 python3 69_vtex_masterdata_search_exporter/vtex_masterdata_search_exporter.py -e CL --fields _all [--env-file .env.otra] -o respaldo_CL.csv
 python3 78_vtex_masterdata_document_deleter/vtex_masterdata_document_deleter.py respaldo_CL.csv -e CL --dry-run
 python3 78_vtex_masterdata_document_deleter/vtex_masterdata_document_deleter.py respaldo_CL.csv -e CL --confirm-account <cuenta>  # WebOps: admin-only, uses tenant credentials
+
+# Daily customer files (ClienDDMMYY.csv, VTEX column names): review before Master Data load (80); then 71 -> 72/73
+python3 80_vtex_clientes_diarios_validator/clientes_diarios_validator.py carpeta_o_archivo.csv output_prefix
 
 # Seller Portal bulk product load (79) — uses the SELLER account credentials, not the marketplace's
 python3 79_vtex_seller_portal_catalog_loader/seller_portal_catalog_loader.py productos.xlsx --check     # read permissions

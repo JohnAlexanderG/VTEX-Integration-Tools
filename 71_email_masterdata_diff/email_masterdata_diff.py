@@ -64,6 +64,9 @@ Funcionalidad:
     (fijo)           -> localeDefault: "es-CO"
   `phone` siempre queda vacio (solo se usa `homePhone`). Ciudad y Sucursal
   se omiten, igual que en `patch_payload`.
+- archivo2 tambien puede venir con columnas de VTEX (firstName, document, email...),
+  por ejemplo la salida de 80_vtex_clientes_diarios_validator. En ese caso se
+  respetan sus valores de phone, isCorporate, isNewsletterOptIn y localeDefault.
 - Este script SOLO prepara los datos: no realiza ninguna llamada HTTP a la
   API de VTEX. `patch_payload` y `create_payload` quedan listos para un
   futuro paso que ejecute PATCH/POST contra
@@ -116,6 +119,19 @@ CREATE_PAYLOAD_DEFAULTS = {
 }
 
 
+DEFAULT_EMAIL_COL2 = "Correo"
+
+
+def to_bool(raw):
+    return raw.strip().lower() in ("true", "1", "si", "sí")
+
+
+def source_value(row, source_col, vtex_field):
+    """Lee el dato con el nombre en espanol o, si esa columna no existe, con el de VTEX."""
+    column = source_col if source_col in row else vtex_field
+    return (row.get(column) or "").strip()
+
+
 def normalize_email(raw):
     """Normaliza un correo para comparacion case-insensitive."""
     return (raw or "").strip().lower()
@@ -153,7 +169,7 @@ def build_patch_payload(masterdata_row, new_row):
         existing_value = (masterdata_row.get(vtex_field) or "").strip()
         if existing_value:
             continue
-        new_value = (new_row.get(source_col) or "").strip()
+        new_value = source_value(new_row, source_col, vtex_field)
         if new_value:
             payload[vtex_field] = new_value
     return payload
@@ -163,8 +179,14 @@ def build_create_payload(new_row, email_col, normalized_email):
     """Retorna el dict completo para crear el registro (POST) a partir de una fila de archivo2."""
     payload = {"email": normalized_email}
     for source_col, vtex_field in FIELD_MAP.items():
-        payload[vtex_field] = (new_row.get(source_col) or "").strip()
-    payload.update(CREATE_PAYLOAD_DEFAULTS)
+        payload[vtex_field] = source_value(new_row, source_col, vtex_field)
+    for vtex_field, default in CREATE_PAYLOAD_DEFAULTS.items():
+        # Si archivo2 ya trae el campo (formato VTEX), se respeta su valor
+        value = (new_row.get(vtex_field) or "").strip()
+        if not value:
+            payload[vtex_field] = default
+        else:
+            payload[vtex_field] = to_bool(value) if isinstance(default, bool) else value
     return payload
 
 
@@ -178,7 +200,10 @@ def classify_new_records(path, email_col, encoding, masterdata_rows):
     try:
         with open(path, "r", newline="", encoding=encoding) as f:
             reader = csv.DictReader(f)
-            if email_col not in (reader.fieldnames or []):
+            columns = reader.fieldnames or []
+            if email_col == DEFAULT_EMAIL_COL2 and email_col not in columns and "email" in columns:
+                email_col = "email"  # archivo2 ya viene con columnas de VTEX
+            if email_col not in columns:
                 print(
                     f"✗ La columna '{email_col}' no existe en {path}. "
                     f"Columnas disponibles: {reader.fieldnames}",
@@ -316,8 +341,8 @@ def main():
     )
     parser.add_argument(
         "--email-col2",
-        default="Correo",
-        help="Nombre de la columna de correo en archivo2 (default: Correo)",
+        default=DEFAULT_EMAIL_COL2,
+        help="Nombre de la columna de correo en archivo2 (default: Correo; si no existe, usa email)",
     )
     parser.add_argument(
         "--encoding",
